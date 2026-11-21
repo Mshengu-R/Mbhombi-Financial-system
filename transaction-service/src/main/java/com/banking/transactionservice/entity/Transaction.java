@@ -2,8 +2,11 @@ package com.banking.transactionservice.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 import org.hibernate.annotations.CreationTimestamp;
+
+import com.banking.transactionservice.states.TransactionState;
 
 // import jakarta.persistence.Table;
 // import jakarta.persistence.GeneratedValue;
@@ -58,5 +61,24 @@ public class Transaction {
     private LocalDateTime createdAt;
 
     private LocalDateTime completedAt; // transaction completion
+
+    public void setStatus(TransactionStatus nextStatus) {
+        if (status == null) {
+            status = Objects.requireNonNull(nextStatus, "Transaction status must be set.");
+            return;
+        }
+
+        TransactionState currentState = TransactionState.from(status);
+        TransactionState nextState = TransactionState.from(nextStatus);
+        if (currentState.status() == nextState.status()) {
+            return;
+        }
+        if (!currentState.canTransitionTo(nextState.status())) {
+            throw new IllegalStateException(
+                "Transaction cannot transition from " + status + " to " + nextStatus + "."
+            );
+        }
+        status = nextState.status();
+    }
 
 }

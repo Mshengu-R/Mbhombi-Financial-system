@@ -228,8 +228,9 @@ log.info("SAGA COMPLETED - Transaction {} completed", transaction.getId());
 
     kafkaTemplate.send(FRAUD_DETECTED_TOPIC, transaction.getSenderAccountNumber(), fraudEvent);
 
-    log.warn("Fraud detected and published - account: {} will be blocked, Kindly contact the bank or visit our nearest branch for further enquiries",
-        transaction.getSenderAccountNumber()
+    log.warn("Fraud detected and published - account: {} will be blocked, transaction: {} will be refunded",
+        transaction.getSenderAccountNumber(),
+        transaction.getId()
     );
 
     // compesate the customer

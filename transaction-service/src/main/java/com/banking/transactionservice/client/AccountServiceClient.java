@@ -18,7 +18,7 @@ public interface AccountServiceClient {
          @PathVariable("accountNumber") String accountNumber,
          @RequestParam("amount") BigDecimal amount);
 
-         // for crediting back the reciver or the recipient when
+    // for crediting back the reciver or the recipient when something goes wrong mid transaction
     @PutMapping("/api/v1/accounts/{accountNumber}/credit")
     String creditBalance(
         @PathVariable("accountNumber") String accountNumber,

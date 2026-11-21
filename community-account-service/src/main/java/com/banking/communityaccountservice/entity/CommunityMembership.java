@@ -18,6 +18,8 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import com.banking.communityaccountservice.states.CommunityMembershipState;
+
 @Entity
 @Table(name = "community_memberships", uniqueConstraints = {
     @UniqueConstraint(name = "community_membership_community_customer",
@@ -64,4 +66,31 @@ public class CommunityMembership {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    public boolean canJoin() {
+        return state().canJoin();
+    }
+
+    public boolean canLeave() {
+        return state().canLeave();
+    }
+
+    public boolean isActive() {
+        return state().isActive();
+    }
+
+    public void join() {
+        status = state().join().status();
+    }
+
+    public void leave() {
+        status = state().leave().status();
+    }
+
+    private CommunityMembershipState state() {
+        if (status == null) {
+            throw new IllegalStateException("Community membership status must be set before using state transitions.");
+        }
+        return CommunityMembershipState.from(status);
+    }
 }

@@ -6,6 +6,7 @@ import com.banking.communityaccountservice.dto.CommunityAccountResponse;
 import com.banking.communityaccountservice.dto.CommunityClaimResponse;
 import com.banking.communityaccountservice.dto.CommunityDescriptionUpdateRequest;
 import com.banking.communityaccountservice.dto.CommunityMembershipResponse;
+import com.banking.communityaccountservice.security.JwtUtil;
 
 import java.util.List;
 
@@ -39,6 +40,7 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 public class CommunityAccountController {
 
+    private final JwtUtil jwtUtil;
     private final CommunityAccountService communityAccountService;
 
     @PostMapping("/community/create")
@@ -46,7 +48,7 @@ public class CommunityAccountController {
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CommunityCreateAccountRequest request) {
 
-        String creatorCustomerId = customerId(jwt);
+        String creatorCustomerId = jwtUtil.customerId(jwt);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(communityAccountService.createAccount(creatorCustomerId, request));
     }
@@ -72,7 +74,7 @@ public class CommunityAccountController {
             @PathVariable String accountNumber,
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CommunityDescriptionUpdateRequest request) {
-        String creatorCustomerId = customerId(jwt);
+        String creatorCustomerId = jwtUtil.customerId(jwt);
         return ResponseEntity.ok(communityAccountService.updateCommunity(accountNumber, creatorCustomerId, request));
     }
 
@@ -80,7 +82,7 @@ public class CommunityAccountController {
     public ResponseEntity<String> deleteCommunity(
             @PathVariable String accountNumber,
             @AuthenticationPrincipal Jwt jwt) {
-        String creatorCustomerId = customerId(jwt);
+        String creatorCustomerId = jwtUtil.customerId(jwt);
         communityAccountService.deleteCommunity(accountNumber, creatorCustomerId);
         return ResponseEntity.ok("Community account and memberships deleted successfully");
     }
@@ -127,7 +129,7 @@ public class CommunityAccountController {
             @PathVariable String accountNumber,
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam BigDecimal amount) {
-        String customerId = customerId(jwt);
+        String customerId = jwtUtil.customerId(jwt);
         return ResponseEntity.ok(communityAccountService.claimFunds(accountNumber, customerId, amount));
     }
 
@@ -137,25 +139,25 @@ public class CommunityAccountController {
             @PathVariable String accountNumber,
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CommunityDescriptionUpdateRequest request) {
-        String customerId = customerId(jwt);
+        String customerId = jwtUtil.customerId(jwt);
         return ResponseEntity.ok(communityAccountService.updateDescription(accountNumber, customerId, request));
     }
 
-    private String customerId(Jwt jwt) {
-        if (jwt == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "Authenticated customer is required");
-        }
-        try {
-            String customerId = jwt.getClaimAsString("customerId");
-            if (customerId == null || customerId.isBlank()) {
-                throw new IllegalArgumentException("customerId claim is missing");
-            }
-            return customerId.trim();
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "JWT does not contain a valid customer ID", ex);
-        }
-    }
+    // private String customerId(Jwt jwt) {
+    //     if (jwt == null) {
+    //         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+    //                 "Authenticated customer is required");
+    //     }
+    //     try {
+    //         String customerId = jwt.getClaimAsString("customerId");
+    //         if (customerId == null || customerId.isBlank()) {
+    //             throw new IllegalArgumentException("customerId claim is missing");
+    //         }
+    //         return customerId.trim();
+    //     } catch (IllegalArgumentException ex) {
+    //         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+    //                 "JWT does not contain a valid customer ID", ex);
+    //     }
+    // }
 }
 

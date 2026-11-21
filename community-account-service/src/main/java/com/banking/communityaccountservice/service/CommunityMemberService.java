@@ -56,7 +56,7 @@ public class CommunityMemberService {
         CommunityMembership existing = membershipRepository
                 .findByCommunityIdAndCustomerId(communityId, customerId)
                 .orElse(null);
-        if (existing != null && existing.getStatus() == CommunityMembershipStatus.JOINED) {
+        if (existing != null && !existing.canJoin()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Customer is already a member of this community.");
         }
 
@@ -77,7 +77,11 @@ public class CommunityMemberService {
         membership.setBankName(request.getBankName());
         membership.setRole(parseRole(request.getRole()));
         // membership.setPrivateCommunity(account.isPrivateCommunity());
-        membership.setStatus(CommunityMembershipStatus.JOINED);
+        if (existing == null) {
+            membership.setStatus(CommunityMembershipStatus.JOINED);
+        } else {
+            membership.join();
+        }
         membership.setDailyTransactionLimit(account.getDailyTransactionLimit());
         return membership;
     }
@@ -168,10 +172,10 @@ public class CommunityMemberService {
                 .findByCommunityIdAndCustomerId(account.getId(), customerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Membership not found for customer " + customerId));
-        if (membership.getStatus() != CommunityMembershipStatus.JOINED) {
+        if (!membership.canLeave()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Customer is not an active member of this community.");
         }
-        membership.setStatus(CommunityMembershipStatus.LEFT);
+        membership.leave();
         CommunityMembership saved = membershipRepository.save(membership);
         publishCommunityActivity(account, "MEMBER_LEFT", customerId,
                 "Member left the community account", account.getBalance());
@@ -209,4 +213,3 @@ public class CommunityMemberService {
                 eventType, account.getAccountNumber());
     }
 }
-

@@ -247,7 +247,7 @@ public class CommunityAccountService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "Customer is not a member of this community."));
 
-        if (membership.getStatus() != CommunityMembershipStatus.JOINED) {
+        if (!membership.isActive()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Customer is not an active member of this community.");
         }
 
