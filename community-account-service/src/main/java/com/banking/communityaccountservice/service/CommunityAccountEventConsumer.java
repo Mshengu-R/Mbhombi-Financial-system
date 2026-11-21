@@ -16,7 +16,7 @@ public class CommunityAccountEventConsumer {
     private final CommunityAccountService accountService;
     
     // Constructor injection for AccountService
-    // initializing the accountService variable with the provided AccountService instance
+    // initializing the COMMUNITY accountService variable with the provided AccountService instance
     public CommunityAccountEventConsumer(CommunityAccountService accountService) {
         this.accountService = accountService;
     }
@@ -59,6 +59,25 @@ public class CommunityAccountEventConsumer {
             accountService.blockAccount(accountNumber);
         } catch (Exception e) {
             log.error("Error handling fraud detected event", e);
+        }
+    }
+
+    @KafkaListener(topics = "community.fraud.detected")
+    public void consumeCommunityFraudDetected(
+        @Payload Map<String, Object> payload
+    ) {
+        String accountNumber = (String) payload.get("accountNumber");
+        if (accountNumber == null || accountNumber.isBlank()) {
+            throw new IllegalArgumentException(
+                "Community fraud event is missing accountNumber."
+            );
+        }
+        try {
+            log.warn("Fraud detected - blocking community account: {}", accountNumber);
+            accountService.blockAccount(accountNumber);
+        } catch (RuntimeException e) {
+            log.error("Error handling community fraud detected event", e);
+            throw e;
         }
     }
 }

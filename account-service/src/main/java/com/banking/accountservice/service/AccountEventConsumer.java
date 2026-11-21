@@ -22,30 +22,32 @@ public class AccountEventConsumer {
     }
 
     // CREDITING THE RECIVER
-    @KafkaListener(topics = "transaction.completed")
+    @KafkaListener(topics = {"transaction.completed", "community.transaction.completed"})
     public void consumeTransactionCompleted(
         @Payload Map<String, Object> payload) {
 
-            try {
-    
-                String receiverAccountNumber = (String) payload.get("receiverAccountNumber");
-               // Handle case where the key might be misspelled in the payload
-                if (receiverAccountNumber == null) {
-                    receiverAccountNumber = (String) payload.get("recieverAccountNumber");
-                }
-                if (receiverAccountNumber == null || receiverAccountNumber.isBlank()) {
-                    log.warn("Skipping credit event because receiverAccountNumber is missing in payload: {}", payload);
-                    return;
-                }
-                BigDecimal amount = new BigDecimal(payload.get("amount").toString());
-
-                log.info("Crediting account: {} amount: {}", receiverAccountNumber, amount);
-                accountService.creditBalance(receiverAccountNumber, amount);
-
-                // in case things like server errors occurs
-            } catch (Exception e) {
-                log.error("Error crediting account", e);
+        try {
+            String receiverAccountNumber = (String) payload.get("receiverAccountNumber");
+            if (receiverAccountNumber == null) {
+                receiverAccountNumber = (String) payload.get("recieverAccountNumber");
             }
+            if (receiverAccountNumber == null || receiverAccountNumber.isBlank()) {
+                throw new IllegalArgumentException(
+                    "Completed transaction event is missing receiverAccountNumber."
+                );
+            }
+            Object amountValue = payload.get("amount");
+            if (amountValue == null) {
+                throw new IllegalArgumentException("Completed transaction event is missing amount.");
+            }
+            BigDecimal amount = new BigDecimal(amountValue.toString());
+
+            log.info("Crediting account: {} amount: {}", receiverAccountNumber, amount);
+            accountService.creditBalance(receiverAccountNumber, amount);
+        } catch (RuntimeException e) {
+            log.error("Error crediting completed transaction", e);
+            throw e;
+        }
     }
 
     // Consume fraud

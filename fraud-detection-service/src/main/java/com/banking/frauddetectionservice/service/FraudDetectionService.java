@@ -14,6 +14,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import com.banking.frauddetectionservice.client.AccountServiceClient;
+import com.banking.frauddetectionservice.client.CommunityAccountServiceClient;
 import com.banking.frauddetectionservice.model.FraudCheckResults;
 
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class FraudDetectionService {
     // private StringRedisTemplate stringRedisTemplate;
 
     private final AccountServiceClient accountServiceClient;
+    private final CommunityAccountServiceClient communityAccountServiceClient;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final RedisTemplate<String, Object> redisTemplate; 
     
@@ -38,7 +40,7 @@ public class FraudDetectionService {
     private int suspiciousAmountMultiplier;
 
     @Value("${fraud.max-balance-percentage}")
-    private int maxBalancePercentage;
+    private float maxBalancePercentage;
 
     private static final String VERIFICATION_REQUIRED_TOPIC = "verification.required";
     private static final String FRAUD_CHECK_CLEAN_TOPIC = "fraud.check.clean";
@@ -59,9 +61,13 @@ public class FraudDetectionService {
         String accountNumber = (String)payload.get("senderAccountNumber");
         BigDecimal amount = new BigDecimal(payload.get("amount").toString());
 
-
-        // fetch real balance from the account service
-        BigDecimal senderBalance = accountServiceClient.getBalance(accountNumber);
+        // check if the transaction is a community transfer
+        // if it is, we need to get the balance from the community account service
+        String transactionType = (String) payload.get("transactionType");
+        boolean communityTransaction = "COMMUNITY_TRANSFER".equals(transactionType);
+        BigDecimal senderBalance = communityTransaction
+            ? communityAccountServiceClient.getBalance(accountNumber)
+            : accountServiceClient.getBalance(accountNumber);
 
         log.info("Checking transaction: {} account: {} amount: {} balance: {}",
                          transactionId,

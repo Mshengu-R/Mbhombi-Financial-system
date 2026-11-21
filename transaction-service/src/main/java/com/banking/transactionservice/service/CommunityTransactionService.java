@@ -3,7 +3,6 @@ package com.banking.transactionservice.service;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -26,14 +25,10 @@ public class CommunityTransactionService {
     
     private final TransactionRepository transactionRepository;
     private final CommunityAccountServiceClient communityAccountServiceClient;
-    private final RedisTemplate<String, Object> redisTemplate;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final TransactionMapper transactionMapper;
 
-    private static final String TRANSACTION_INITIATED_TOPIC = "transaction.initiated";
-    private static final String TRANSACTION_COMPLETED_TOPIC = "transaction.completed";
-    private static final String TRANSACTION_REFUNDED_TOPIC = "transaction.refunded";
-    private static final String FRAUD_DETECTED_TOPIC = "fraud.detected";
+    private static final String COMMUNITY_TRANSACTION_INITIATED_TOPIC = "community.transaction.initiated";
 
       public TransactionResponse transfer(TransactionRequest request){
 
@@ -56,7 +51,7 @@ public class CommunityTransactionService {
         transaction.setSenderAccountNumber(request.getSenderAccountNumber());
         transaction.setRecieverAccountNumber(request.getReceiverAccountNumber());
         transaction.setAmount(request.getAmount());
-        transaction.setType(TransactionType.TRANSFER);
+        transaction.setType(TransactionType.COMMUNITY_TRANSFER);
         transaction.setStatus(TransactionStatus.PROCCESSING);
         transaction.setDescription(request.getDescription());
         transaction.setReferenceNumber(UUID.randomUUID().toString()); // generated reference number
@@ -72,14 +67,15 @@ public class CommunityTransactionService {
             savedTransaction.getSenderAccountNumber(),
             savedTransaction.getRecieverAccountNumber(),
             savedTransaction.getAmount(),
-            savedTransaction.getDescription()
+            savedTransaction.getDescription(),
+            savedTransaction.getType().name()
         );
 
-        kafkaTemplate.send(  TRANSACTION_INITIATED_TOPIC, // topic name
+        kafkaTemplate.send(  COMMUNITY_TRANSACTION_INITIATED_TOPIC, // topic name
                              savedTransaction.getId(), // key for partitioning
                              event  ); // event payload
 
-        log.info("SAGA STEP 2 - TransactionInitiatedEvent published: {}", savedTransaction.getId());
+        log.info("Community transaction initiated event published: {}", savedTransaction.getId());
 
         return transactionMapper.mapToResponse(savedTransaction);
 

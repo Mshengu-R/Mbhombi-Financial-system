@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
-@FeignClient (name = "account-service", url = "http://localhost:8081")
+import com.banking.frauddetectionservice.config.FeignJwtConfig;
+
+@FeignClient (name = "account-service", configuration = FeignJwtConfig.class, url = "http://localhost:8081")
 public interface AccountServiceClient {
     
     @GetMapping("/api/v1/accounts/{accountNumber}/balance")

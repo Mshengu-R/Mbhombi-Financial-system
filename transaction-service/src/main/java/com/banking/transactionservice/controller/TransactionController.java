@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.banking.transactionservice.dto.TransactionRequest;
 import com.banking.transactionservice.dto.TransactionResponse;
+import com.banking.transactionservice.service.CommunityTransactionService;
 import com.banking.transactionservice.service.TransactionService;
 
 import jakarta.validation.Valid;
@@ -31,10 +32,14 @@ import lombok.extern.slf4j.Slf4j;
 public class TransactionController {
     
     private final TransactionService transactionService;
+    private final CommunityTransactionService communityTransactionService;
 
-    // Constructor injection for TransactionService
-    public TransactionController(TransactionService transactionService) {
+    public TransactionController(
+        TransactionService transactionService,
+        CommunityTransactionService communityTransactionService
+    ) {
         this.transactionService = transactionService;
+        this.communityTransactionService = communityTransactionService;
     }
 
     // Endpoint to initiate a transfer transaction
@@ -44,6 +49,14 @@ public class TransactionController {
 
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(transactionService.transfer(request));
+    }
+
+    @PostMapping("/community-transfer")
+    public ResponseEntity<TransactionResponse> communityTransfer(
+        @Valid @RequestBody TransactionRequest request) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(communityTransactionService.transfer(request));
     }
 
     // Endpoint to retrieve a specific transaction by its ID

@@ -99,9 +99,9 @@ public class TransactionEventConsumer {
 
 
 
-        } catch (Exception e) {
-            // Log the full exception to help debugging in runtime environments
+        } catch (RuntimeException e) {
             log.error("Error handling verification required: {}", e.getMessage(), e);
+            throw e;
         }
     }
 
@@ -109,15 +109,7 @@ public class TransactionEventConsumer {
     public void consumerFraudCheckCleanResult(
         @Payload Map<String, Object> payload) {
 
-            try {
-                
-
-                String transactionId = (String) payload.get("transactionId");
-                transactionService.processCleanResult(transactionId);
-
-            } catch (Exception e) {
-                // TODO: handle exception
-                log.error("Error processing fraud check result: {}", e.getMessage(), e);
-            }
+            String transactionId = (String) payload.get("transactionId");
+            transactionService.processCleanResult(transactionId);
     }
 }

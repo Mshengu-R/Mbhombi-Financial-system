@@ -19,21 +19,21 @@ public class FraudDetectionEventConsumer {
     private final FraudDetectionService fraudDetectionService;
 
     // listen to the transaction.initiated topics
-@KafkaListener(topics = "transaction.initiated", groupId = "fraud-detection-group")
+@KafkaListener(
+    topics = {"transaction.initiated", "community.transaction.initiated"},
+    groupId = "fraud-detection-group"
+)
     public void consumeTransactionInitiated(
         @Payload Map<String, Object> payload) {
 
             log.info("Recieved transaction for fraud detection: {}", payload.get("transactionId"));
 
             try {
-    
-                // check transaction will be responsible for checking the transactions
                 fraudDetectionService.checkTransaction(payload);
 
-            } catch (Exception e) {
-                // TODO: handle exception
-                log.error("Server error", e.getMessage());
-            
+            } catch (RuntimeException e) {
+                log.error("Failed to process transaction fraud check: {}", payload.get("transactionId"), e);
+                throw e;
             }
     }
 }

@@ -17,4 +17,5 @@ public class TransactionInitiatedEvent {
     private String recieverAccountNumber;
     private BigDecimal amount;
     private String description;
+    private String transactionType;
 }
