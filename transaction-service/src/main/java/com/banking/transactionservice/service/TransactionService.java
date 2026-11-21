@@ -12,6 +12,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import com.banking.transactionservice.client.AccountServiceClient;
+import com.banking.transactionservice.client.CommunityAccountServiceClient;
 import com.banking.transactionservice.dto.TransactionRequest;
 import com.banking.transactionservice.dto.TransactionResponse;
 import com.banking.transactionservice.entity.Transaction;
@@ -43,13 +44,17 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final AccountServiceClient accountServiceClient;
+    private final CommunityAccountServiceClient communityAccountServiceClient;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final RedisTemplate<String, Object> redisTemplate;
 
     private static final String TRANSACTION_INITIATED_TOPIC = "transaction.initiated";
     private static final String TRANSACTION_COMPLETED_TOPIC = "transaction.completed";
+    private static final String COMMUNITY_TRANSACTION_COMPLETED_TOPIC = "community.transaction.completed";
     private static final String TRANSACTION_REFUNDED_TOPIC = "transaction.refunded";
+    private static final String COMMUNITY_TRANSACTION_REFUNDED_TOPIC = "community.transaction.refunded";
     private static final String FRAUD_DETECTED_TOPIC = "fraud.detected";
+    private static final String COMMUNITY_FRAUD_DETECTED_TOPIC = "community.fraud.detected";
 
 
     // SAGA STEP 1
@@ -108,7 +113,8 @@ public class TransactionService {
             savedTransaction.getSenderAccountNumber(),
             savedTransaction.getRecieverAccountNumber(),
             savedTransaction.getAmount(),
-            savedTransaction.getDescription()
+            savedTransaction.getDescription(),
+            savedTransaction.getType().name()
         );
 
         kafkaTemplate.send(  TRANSACTION_INITIATED_TOPIC, // topic name
@@ -193,6 +199,7 @@ public TransactionResponse verifyOTP(String transactionID, String otp) {
 
     transaction.setStatus(TransactionStatus.COMPLETED);
     transaction.setCompletedAt(LocalDateTime.now());
+    transactionRepository.save(transaction);
 
     // create the object for the class
     TransactionCompletedEvent completedEvent = new  TransactionCompletedEvent(
@@ -202,7 +209,10 @@ public TransactionResponse verifyOTP(String transactionID, String otp) {
     transaction.getAmount(),
     transaction.getDescription());
 
-kafkaTemplate.send(TRANSACTION_COMPLETED_TOPIC, transaction.getId(), completedEvent);
+String completedTopic = isCommunityTransaction(transaction)
+    ? COMMUNITY_TRANSACTION_COMPLETED_TOPIC
+    : TRANSACTION_COMPLETED_TOPIC;
+kafkaTemplate.send(completedTopic, transaction.getId(), completedEvent);
 
 log.info("SAGA COMPLETED - Transaction {} completed", transaction.getId());
 
@@ -223,10 +233,16 @@ log.info("SAGA COMPLETED - Transaction {} completed", transaction.getId());
     // publish fraud detection event
     Map<String, Object> fraudEvent = new HashMap<>();
     fraudEvent.put("transactionId", transaction.getId());
-    fraudEvent.put("accountNumber", transaction.getRecieverAccountNumber());
+    String accountToBlock = isCommunityTransaction(transaction)
+        ? transaction.getSenderAccountNumber()
+        : transaction.getRecieverAccountNumber();
+    fraudEvent.put("accountNumber", accountToBlock);
     fraudEvent.put("reason", reason);
 
-    kafkaTemplate.send(FRAUD_DETECTED_TOPIC, transaction.getSenderAccountNumber(), fraudEvent);
+    String fraudTopic = isCommunityTransaction(transaction)
+        ? COMMUNITY_FRAUD_DETECTED_TOPIC
+        : FRAUD_DETECTED_TOPIC;
+    kafkaTemplate.send(fraudTopic, transaction.getSenderAccountNumber(), fraudEvent);
 
     log.warn("Fraud detected and published - account: {} will be blocked, transaction: {} will be refunded",
         transaction.getSenderAccountNumber(),
@@ -249,9 +265,17 @@ log.info("SAGA COMPLETED - Transaction {} completed", transaction.getId());
 
         );
 
-        // call the account client, Notification service will alert the user
-        accountServiceClient.creditBalance(transaction.getSenderAccountNumber(),
-                                           transaction.getAmount());
+        if (isCommunityTransaction(transaction)) {
+            communityAccountServiceClient.creditBalance(
+                transaction.getSenderAccountNumber(),
+                transaction.getAmount()
+            );
+        } else {
+            accountServiceClient.creditBalance(
+                transaction.getSenderAccountNumber(),
+                transaction.getAmount()
+            );
+        }
         
                                            transaction.setStatus(TransactionStatus.FLAGGED);
                                            transaction.setFailureReason(reason +
@@ -264,11 +288,18 @@ log.info("SAGA COMPLETED - Transaction {} completed", transaction.getId());
         refundEvent.put("amount", transaction.getAmount());
         refundEvent.put("reason", reason);
 
-        kafkaTemplate.send(TRANSACTION_REFUNDED_TOPIC, transaction.getId(), refundEvent);
+        String refundedTopic = isCommunityTransaction(transaction)
+            ? COMMUNITY_TRANSACTION_REFUNDED_TOPIC
+            : TRANSACTION_REFUNDED_TOPIC;
+        kafkaTemplate.send(refundedTopic, transaction.getId(), refundEvent);
 
         log.info("SAGA compesation complete - {} refunded to {}",
          transaction.getAmount(),
         transaction.getSenderAccountNumber());
+    }
+
+    private boolean isCommunityTransaction(Transaction transaction) {
+        return transaction.getType() == TransactionType.COMMUNITY_TRANSFER;
     }
 // 
 private TransactionResponse mapToResponse(Transaction transaction) {
