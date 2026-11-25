@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.banking.transactionservice.config.FeignJwtConfig;
 
-@FeignClient(name = "community-account-service", configuration = FeignJwtConfig.class, url = "http://localhost:8083")
+@FeignClient(name = "community-account-service", configuration = FeignJwtConfig.class, url = "${community.account.service.url}")
 @EnableFeignClients
 public interface CommunityAccountServiceClient {
 

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.banking.transactionservice.config.FeignJwtConfig;
 
-@FeignClient(name = "account-service", configuration = FeignJwtConfig.class, url = "http://localhost:8081")
+@FeignClient(name = "account-service", configuration = FeignJwtConfig.class, url = "${account.service.url}")
 @EnableFeignClients
 public interface AccountServiceClient {
     // when transaction is successful, we will deduct the amount from the sender's account

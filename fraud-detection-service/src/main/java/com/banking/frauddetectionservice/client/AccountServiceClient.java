@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.banking.frauddetectionservice.config.FeignJwtConfig;
 
-@FeignClient (name = "account-service", configuration = FeignJwtConfig.class, url = "http://localhost:8081")
+@FeignClient (name = "account-service", configuration = FeignJwtConfig.class, url = "${account.service.url}")
 public interface AccountServiceClient {
     
     @GetMapping("/api/v1/accounts/{accountNumber}/balance")
