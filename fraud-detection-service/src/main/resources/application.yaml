@@ -10,18 +10,18 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${JPA_DDL_AUTO}
+    show-sql: ${JPA_SHOW_SQL}
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     properties:
       hibernate:
-        format_sql: true
+        format_sql: ${FORMAT_SQL}
 
   data:
     redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
-      timeout: 500
+      timeout: ${REDIS_TIMEOUT}
 
   kafka:
     bootstrap-servers: ${KAFKA_BROKER}
@@ -29,25 +29,41 @@ spring:
       group-id: ${KAFKA_GROUP_ID}
       auto-offset-reset: earliest 
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
         spring:
+          deserializer:
+            value:
+              delegate:
+                class: org.springframework.kafka.support.serializer.JsonDeserializer
           json:
-           trusted:
-             packages: "*"
-        # spring.json.use.type.headers: false
-        spring.json.value.default.type: java.util.HashMap
+            use:
+              type:
+                headers: false
+            value:
+              default:
+                type: java.util.HashMap
+            trusted:
+              packages: "*"
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
 
 server:
-  port: 8084
+  port: ${FRAUD_SERVICE_PORT}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-expiration: ${JWT_EXPIRATION}
 
 account:
   service:
-    url: ${FRAUD_SERVICE_PORT}
+    url: ${ACCOUNT_SERVICE}
 
+community-account:
+          service:
+           url: ${COMMUNITY_ACCOUNT_SERVICE_PORT}
 
 management:
   endpoints:

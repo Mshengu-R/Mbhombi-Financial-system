@@ -1,29 +1,28 @@
 
 spring:
-  config:
-    import: optional:file:.env[.properties]
+
   application:
     name: authentication-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/customer_db
-    username: postgres
-    password: ${DB_PASSWORD}
+    url: ${AUTH_DB_URL}
+    username: ${AUTH_DB_USERNAME}
+    password: ${AUTH_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${DDL_AUTO}
+    show-sql: ${SHOW_SQL}
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     properties:
       hibernate:
-        format_sql: true
+        format_sql: ${FORMAT_SQL}
   
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${BOOTSTRAP_SERVERS}
     consumer:
-      group-id: ${KAFKA_GROUP_ID}
+      group-id: ${GROUP_ID}
       auto-offset-reset: earliest 
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
@@ -45,11 +44,11 @@ sql:
 security:
    jwt:
     secret: ${JWT_SECRET}
-    access-token-expiration: 15m
+    access-token-expiration: ${JWT_EXPIRATION}
 
 frontend:
   service:
     url: ${FRONTEND_URL}
 
 server:
-  port: ${AUTH_SERVICE_SERVER:8089}
+  port: ${AUTH_SERVICE_SERVER}

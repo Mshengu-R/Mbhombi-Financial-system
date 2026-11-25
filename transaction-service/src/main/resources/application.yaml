@@ -2,14 +2,12 @@ spring:
   application:
     name: transaction-service
 
-  config:
-    import: optional:dotenv:./.env[.properties]
 
   data:
     redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
-      timeout: 2000ms
+      timeout: ${REDIS_TIMEOUT}
 
   datasource:
     url: ${TRANSACTION-SERVICE_DB_URL}
@@ -18,11 +16,11 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${DDL_AUTO}
+    show-sql: ${SHOW_SQL}
     properties:
       hibernate:
-        format_sql: true
+        format_sql: ${FORMAT_SQL}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     consumer:
@@ -41,12 +39,22 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
 
+security:
+   jwt:
+    secret: ${JWT_SECRET}
+    access-token-expiration: ${JWT_EXPIRATION}
+
 server:
   port: ${TRANSACTION_SERVICE_PORT}
 
 account:
   service:
     url: ${ACCOUNT_SERVICE_URL}
+
+community:
+  account:
+    service:
+      url: ${COMMUNITY_ACCOUNT_SERVICE_URL}
 
 management:
   endpoints:

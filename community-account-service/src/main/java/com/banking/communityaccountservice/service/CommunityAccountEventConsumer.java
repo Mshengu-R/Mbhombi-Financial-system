@@ -22,7 +22,7 @@ public class CommunityAccountEventConsumer {
     }
 
     // CREDITING THE RECIVER
-    @KafkaListener(topics = "transaction.completed")
+    @KafkaListener(topics = "community.transaction.completed")
     public void consumeTransactionCompleted(
         @Payload Map<String, Object> payload) {
 
@@ -49,18 +49,18 @@ public class CommunityAccountEventConsumer {
     }
 
     // Consume fraud
-    @KafkaListener(topics = "fraud.detected")
-    public void consumerFraudDetected(
-        @Payload Map<String, Object> payload
-    ){
-        try {
-            String accountNumber = (String) payload.get("accountNumber");
-            log.warn("Fraud detected - blocking account: {}", accountNumber);
-            accountService.blockAccount(accountNumber);
-        } catch (Exception e) {
-            log.error("Error handling fraud detected event", e);
-        }
-    }
+    // @KafkaListener(topics = "community.fraud.detected")
+    // public void consumerFraudDetected(
+    //     @Payload Map<String, Object> payload
+    // ){
+    //     try {
+    //         String accountNumber = (String) payload.get("accountNumber");
+    //         log.warn("Fraud detected - blocking account: {}", accountNumber);
+    //         accountService.blockAccount(accountNumber);
+    //     } catch (Exception e) {
+    //         log.error("Error handling fraud detected event", e);
+    //     }
+    // }
 
     @KafkaListener(topics = "community.fraud.detected")
     public void consumeCommunityFraudDetected(

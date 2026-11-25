@@ -1,9 +1,8 @@
 spring:
   application:
-    name: community-account-service
+    name: account-service
     
-  config:
-      import: optional:file:.env[.properties]
+
 
   datasource:
     url: ${ACCOUNT_DB_URL}
@@ -18,7 +17,7 @@ spring:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     properties:
       hibernate:
-        format_sql: ${JPA_SHOW_SQL}
+        format_sql: ${FORMAT_SQL}
   
   kafka:
     bootstrap-servers: ${KAFKA_BROKER}
@@ -38,8 +37,13 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
 
+security:
+   jwt:
+    secret: ${JWT_SECRET}
+    access-token-expiration: ${JWT_EXPIRATION}
+
 server:
-  port: ${ACCOUNT_SERVICE_PORT:8081}
+  port: ${ACCOUNT_SERVICE_PORT}
 
 management:
   endpoints:

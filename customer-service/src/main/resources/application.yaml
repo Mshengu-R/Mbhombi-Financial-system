@@ -8,11 +8,11 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${DDL_AUTO}
     properties:
       hibernate:
-        format_sql: true
-    show-sql: false
+        format_sql: ${FORMAT_SQL}
+    show-sql: ${SHOW_SQL}
   # mail:
   #   host: ${MAIL_HOST:localhost}
   #   port: ${MAIL_PORT:1025}
