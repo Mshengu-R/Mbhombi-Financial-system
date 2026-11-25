@@ -34,12 +34,5 @@ public class JoinCommunityRequest {
     @NotNull(message = "Bank name is required")
     private String bankName;
 
-    @NotNull(message = "Customer role is required")
-    private String role;
-
-    // private boolean privateCommunity;
-
-    private String status;
-
     private LocalDateTime createdAt;
 }

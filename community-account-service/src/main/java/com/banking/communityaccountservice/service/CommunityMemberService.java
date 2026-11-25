@@ -75,8 +75,7 @@ public class CommunityMemberService {
         membership.setDisplayName(request.getMemberName().trim());
         membership.setAccountNumber(request.getAccountNumber());
         membership.setBankName(request.getBankName());
-        membership.setRole(parseRole(request.getRole()));
-        // membership.setPrivateCommunity(account.isPrivateCommunity());
+        membership.setRole(CommunityMemberRole.MEMBER);
         if (existing == null) {
             membership.setStatus(CommunityMembershipStatus.JOINED);
         } else {
@@ -84,18 +83,6 @@ public class CommunityMemberService {
         }
         membership.setDailyTransactionLimit(account.getDailyTransactionLimit());
         return membership;
-    }
-
-    // Checking for user roles
-    private CommunityMemberRole parseRole(String role) {
-        if (role == null || role.isBlank()) {
-            return CommunityMemberRole.MEMBER;
-        }
-        try {
-            return CommunityMemberRole.valueOf(role.trim().toUpperCase());
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid community member role: " + role);
-        }
     }
 
     private void validateRequestMatchesAccount(CommunityAccount account, String accountNumber, String customerId,

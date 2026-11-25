@@ -15,13 +15,13 @@ This service provides community-based banking features for the Mbhombi Financial
 
 ## Main API flow
 
-1. Create an account with `POST /api/v1/community-accounts/community/{creatorCustomerId}`.
-	The request must contain `customerId`, `displayName`, and a six-digit `joinCode`.
+1. Create an account with `POST /api/v1/community-accounts/community/create`.
+	The authenticated JWT supplies the creator customer ID. The request must contain a six-digit `joinCode`.
 2. Search an account with `GET /api/v1/community-accounts/{accountNumber}`.
-3. Join with `POST /api/v1/community-accounts/{accountNumber}/{customerId}/join`, passing the creator's `joinCode` as a request parameter and the matching community details in the body.
-4. Claim funds with `PUT /api/v1/community-accounts/{accountNumber}/claim?customerId={customerId}&amount={amount}`.
+3. Join with `POST /api/v1/community-accounts/{accountNumber}/{joinCode}/join`. The authenticated JWT supplies the customer ID; the role is always `MEMBER` and status is `JOINED`.
+4. Leave with `POST /api/v1/community-accounts/{accountNumber}/leave`. The authenticated JWT supplies the customer ID.
+5. Claim funds with `PUT /api/v1/community-accounts/{accountNumber}/claim?amount={amount}`. The authenticated JWT supplies the claimant customer ID.
 	The response contains the claimed amount and remaining balance; other active members receive a Kafka notification.
-5. Update the description with `PUT /api/v1/community-accounts/{accountNumber}/description?customerId={creatorCustomerId}` and a body containing `description` and optional `rulesDescription`.
 
 ## Run with Maven
 Use Command Prompt:
