@@ -58,7 +58,9 @@ public class TransactionService {
 
 
     // SAGA STEP 1
-    // This method initiates a transfer transaction by deducting the amount from the sender's account, saving the transaction as processing, and publishing a TransactionInitiatedEvent to Kafka for further processing.
+    // This method initiates a transfer transaction by deducting the amount from the sender's account,
+    //  saving the transaction as processing,
+    //  and publishing a TransactionInitiatedEvent to Kafka for further processing.
     /**
      * Initiates a transfer SAGA.
      *
@@ -131,7 +133,8 @@ public class TransactionService {
 public TransactionResponse getTransaction(String transactionId){
     return mapToResponse(transactionRepository
 
-      // this is for fetching the transaction by its ID from the database. If the transaction is not found, it throws a RuntimeException with a message indicating that the transaction was not found.
+      // this is for fetching the transaction by its ID from the database.
+      //  If the transaction is not found, it throws a RuntimeException with a message indicating that the transaction was not found.
         .findById(transactionId)
         .orElseThrow( // for transaction not found
             () -> new RuntimeException(
@@ -194,7 +197,7 @@ public TransactionResponse verifyOTP(String transactionID, String otp) {
 
     }
 
-
+    
     private void completeTransaction(Transaction transaction) {
 
     transaction.setStatus(TransactionStatus.COMPLETED);
