@@ -1,0 +1,243 @@
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis_container
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - redis_data:/data
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+ 
+#
+# POSTGRES - All service database
+#
+
+
+#
+# ZOOKEEPER - Required by kafka
+#
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    expose:
+      - "2181"
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: kafka
+    depends_on:
+      zookeeper:
+        condition: service_started
+    expose:
+      - "29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+  account-service:
+    image: ${AWS_ECR_REGISTRY}/account-service:latest
+    container_name: account-service
+    expose:
+      - "8081"
+    environment:
+      SPRING_DATASOURCE_URL: ${POSTGRES_ACCOUNT_URL}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_ROOT_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SECURITY_JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+  authentication-service:
+    image: ${AWS_ECR_REGISTRY}/authentication-service:latest
+    container_name: authentication-service
+    expose:
+      - "8089"
+    environment:
+      SPRING_DATASOURCE_URL: ${POSTGRES_AUTH_URL}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_ROOT_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      AUTH_SERVICE_SERVER: 8089
+      SECURITY_JWT_SECRET: ${JWT_SECRET:-change-me-in-development}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+  community-account-service:
+    image: ${AWS_ECR_REGISTRY}/community-account-service:latest
+    container_name: community-account-service
+    expose:
+      - "8083"
+    environment:
+      SPRING_DATASOURCE_URL: ${POSTGRES_COMMUNITY_ACCOUNT_URL}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_ROOT_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_KAFKA_CONSUMER_GROUP_ID: community-account-service-group
+      SECURITY_JWT_SECRET: ${JWT_SECRET:-change-me-in-development}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+  customer-service:
+    image: ${AWS_ECR_REGISTRY}/customer-service:latest
+    container_name: customer-service
+    expose:
+      - "8086"
+    environment:
+      CUSTOMER_SERVER: 8086
+      SPRING_DATASOURCE_URL: ${POSTGRES_AUTH_URL}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_ROOT_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_KAFKA_CONSUMER_GROUP_ID: customer-service-group
+      SECURITY_JWT_SECRET: ${JWT_SECRET:-change-me-in-development}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+  fraud-detection-service:
+    image: ${AWS_ECR_REGISTRY}/fraud-detection-service:latest
+    container_name: fraud-detection-service
+    expose:
+      - "8085"
+    environment:
+      FRAUD_SERVICE_PORT: 8085
+      SPRING_DATASOURCE_URL: ${POSTGRES_FRAUD_DETECTION_URL}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_ROOT_PASSWORD:-change-me-in-development}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+  notification-service:
+    image: ${AWS_ECR_REGISTRY}/notification-service:latest
+    container_name: notification-service
+    expose:
+      - "8086"
+    environment:
+      NOTIFICATION_SERVICE_PORT: 8086
+      SPRING_DATASOURCE_URL: ${POSTGRES_NOTIFICATION_URL}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_ROOT_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+  payment-service:
+    image: ${AWS_ECR_REGISTRY}/payment-service:latest
+    container_name: payment-service
+    expose:
+      - "8087"
+    environment:
+      PAYMENT_SERVICE_PORT: 8087
+      SPRING_DATASOURCE_URL: ${POSTGRES_PAYMENT_URL}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_ROOT_PASSWORD}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+  transaction-service:
+    image: ${AWS_ECR_REGISTRY}/transaction-service:latest
+    container_name: transaction-service
+    expose:
+      - "8088"
+    environment:
+      TRANSACTION_SERVICE_PORT: 8088
+      SPRING_DATASOURCE_URL: ${POSTGRES_TRANSACTION_URL}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_ROOT_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  banking-network:
+    driver: bridge
